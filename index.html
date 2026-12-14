@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>China</title>
+    <link rel="stylesheet" href="lib/swiper-bundle.min.css">
+    <style>
+/*
+ * The book's colours, light and dark, following the system setting (or the
+ * editor's appearance menu, via data-theme on <html>). Shared by
+ * the editor, the preview and the exported viewer (lib/viewer.ts).
+ * `.book-custom` is for projects with their own colours, which never switch.
+ */
+:root,
+.book-custom {
+  color-scheme: light;
+  --book-bg: #fff;
+  --book-fg: #000;
+  --book-secondary: #666;
+  --book-faint: #999;
+  --book-line: #eee;
+  --book-veil: rgba(252, 252, 252, 0.93);
+  --book-shadow: 0 26px 70px rgba(0, 0, 0, 0.13), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --book-bg: #0e0e0e;
+    --book-fg: #ededed;
+    --book-secondary: #999;
+    --book-faint: #6e6e6e;
+    --book-line: #222;
+    --book-veil: rgba(8, 8, 8, 0.93);
+    --book-shadow: 0 26px 70px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* The editor's appearance menu can force dark; the exported viewer never sets it */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --book-bg: #0e0e0e;
+  --book-fg: #ededed;
+  --book-secondary: #999;
+  --book-faint: #6e6e6e;
+  --book-line: #222;
+  --book-veil: rgba(8, 8, 8, 0.93);
+  --book-shadow: 0 26px 70px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Background music control (lib/musicPlayer.ts): a speaker button in the top
+   right that reveals a vertical volume slider */
+.music {
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: opacity 0.2s ease;
+}
+
+.music-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--book-faint);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s ease;
+}
+
+.music-toggle:hover,
+.music.open .music-toggle {
+  color: var(--book-fg);
+}
+
+.music-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.music-toggle:focus-visible {
+  outline: 1px solid var(--book-fg);
+  outline-offset: 2px;
+}
+
+.music-slider:focus-visible {
+  outline: none;
+}
+
+.music-slider:focus-visible .music-thumb {
+  box-shadow: 0 0 0 3px var(--book-bg), 0 0 0 4px var(--book-fg);
+}
+
+.music-panel {
+  position: absolute;
+  top: 100%;
+  margin-top: 6px;
+  display: flex;
+  justify-content: center;
+  width: 36px;
+  padding: 16px 0;
+  border: 1px solid var(--book-line);
+  border-radius: 18px;
+  background: var(--book-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+
+.music.open .music-panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+.music-slider {
+  --level: 60%;
+  position: relative;
+  width: 20px;
+  height: 112px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 10px;
+}
+
+.music-slider::before,
+.music-fill {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+}
+
+.music-slider::before {
+  top: 0;
+  background: var(--book-line);
+}
+
+.music-fill {
+  height: var(--level);
+  background: var(--book-fg);
+}
+
+.music-thumb {
+  position: absolute;
+  left: 50%;
+  bottom: var(--level);
+  width: 12px;
+  height: 12px;
+  margin: 0 0 -6px -6px;
+  border-radius: 50%;
+  background: var(--book-fg);
+}
+
+/* Out of the way while a photo is enlarged */
+.lightbox-open .music {
+  opacity: 0;
+}
+
+.lightbox-open .music,
+.lightbox-open .music * {
+  pointer-events: none !important;
+}
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            min-height: 100%;
+            background: var(--book-bg);
+            color: var(--book-fg);
+            font-family: system-ui;
+        }
+
+        .swiper {
+            width: 100%;
+            height: 100%;
+        }
+
+        .swiper-slide {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 5vh 4vw;
+            overflow: hidden;
+        }
+
+        .slide-header {
+            flex-direction: column;
+            border-bottom: 1px solid var(--book-line);
+            text-align: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+        }
+
+        .title-photo {
+            position: relative;
+            height: 55%;
+            aspect-ratio: 2700 / 2050;
+            flex-shrink: 0;
+            margin-bottom: 1.5rem;
+        }
+
+        .slide-footer {
+            border-top: 1px solid var(--book-line);
+            color: var(--book-faint);
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+        }
+
+        h1 {
+            font-size: 4rem;
+            font-weight: 300;
+            letter-spacing: 0.5em;
+            margin-left: 0.5em;
+        }
+
+        .subtitle {
+            font-size: 0.875rem;
+            font-weight: 300;
+            letter-spacing: 0.15em;
+            color: var(--book-secondary);
+            margin-top: 1.5rem;
+        }
+
+        .scroll-hint {
+            position: absolute;
+            bottom: 3rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.2em;
+            color: var(--book-faint);
+            text-transform: uppercase;
+        }
+
+        .photo-slide {
+            padding: 0;
+        }
+
+        /* As large as fits; page margins are part of the spread */
+        .spread {
+            position: relative;
+            flex-shrink: 0;
+            width: min(98vw, calc(var(--slide-h, 100vh) * 0.96 * var(--ratio)));
+            aspect-ratio: var(--ratio);
+        }
+
+        .crop-wrapper {
+            position: absolute;
+            overflow: hidden;
+        }
+
+        .crop-wrapper img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Rotate prompt for mobile portrait */
+        .rotate-prompt {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: var(--book-bg);
+            z-index: 1000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .rotate-prompt svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 2rem;
+            animation: rotate-hint 2s ease-in-out infinite;
+        }
+
+        @keyframes rotate-hint {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(90deg); }
+        }
+
+        .rotate-prompt p {
+            font-size: 1rem;
+            color: var(--book-secondary);
+            letter-spacing: 0.1em;
+        }
+
+        @media (max-width: 900px) and (orientation: portrait) {
+            .rotate-prompt {
+                display: flex;
+            }
+
+            .swiper, .progress, .page-number {
+                display: none;
+            }
+        }
+
+        /* Mobile landscape adjustments */
+        @media (max-height: 500px) {
+            h1 {
+                font-size: 2rem;
+                letter-spacing: 0.3em;
+                margin-left: 0.3em;
+            }
+
+            .subtitle {
+                font-size: 0.7rem;
+                margin-top: 0.75rem;
+            }
+
+            .scroll-hint {
+                font-size: 0.6rem;
+                bottom: 1.5rem;
+            }
+
+            .swiper-slide {
+                padding: 5vh 2vw;
+            }
+
+            .page-number {
+                bottom: 0.5rem;
+                right: 0.5rem;
+                font-size: 0.6rem;
+            }
+        }
+
+        .progress {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: var(--book-fg);
+            width: 0%;
+            z-index: 100;
+            opacity: 0;
+            transition: width 0.1s, opacity 0.4s ease;
+        }
+
+        .progress.visible {
+            opacity: 1;
+        }
+
+        .page-number {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            font-size: 0.75rem;
+            color: var(--book-faint);
+            letter-spacing: 0.1em;
+            z-index: 50;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        html.lightbox-open .page-number,
+        html.lightbox-open .progress {
+            opacity: 0;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            html, body {
+                height: 100dvh;
+                overflow: hidden;
+            }
+
+            .scroll-hint .hint-touch,
+            .lightbox-hint .hint-touch {
+                display: none;
+            }
+
+            .lightbox-open body {
+                overflow: hidden;
+            }
+        }
+
+        @media not all and (hover: hover) and (pointer: fine) {
+            .scroll-hint .hint-desktop,
+            .lightbox-hint .hint-desktop {
+                display: none;
+            }
+        }
+
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            pointer-events: none;
+        }
+
+        .lightbox.open {
+            pointer-events: auto;
+            cursor: zoom-out;
+            touch-action: none;
+        }
+
+        .lightbox.open.zoomed {
+            cursor: grab;
+        }
+
+        .lightbox.open.zoomed.dragging {
+            cursor: grabbing;
+        }
+
+        .lightbox-backdrop {
+            position: absolute;
+            inset: 0;
+            background: var(--book-veil);
+            -webkit-backdrop-filter: blur(18px) saturate(1.05);
+            backdrop-filter: blur(18px) saturate(1.05);
+            opacity: 0;
+            transition: opacity 340ms ease;
+        }
+
+        .lightbox.open .lightbox-backdrop {
+            opacity: 1;
+        }
+
+        .lightbox-frame {
+            position: absolute;
+            visibility: hidden;
+            overflow: hidden;
+            background: var(--book-bg);
+            box-shadow: var(--book-shadow);
+            transform-origin: 0 0;
+            will-change: transform;
+        }
+
+        .lightbox.open .lightbox-frame {
+            visibility: visible;
+        }
+
+        .lightbox-frame img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transform-origin: center;
+            -webkit-user-drag: none;
+        }
+
+        .lightbox-ui {
+            position: absolute;
+            color: var(--book-faint);
+            font-size: 0.6875rem;
+            font-family: inherit;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease;
+        }
+
+        .lightbox.open .lightbox-ui {
+            opacity: 1;
+            pointer-events: auto;
+            transition-delay: 160ms;
+        }
+
+        .lightbox-close {
+            top: calc(3vh + env(safe-area-inset-top, 0px));
+            right: calc(3vw + env(safe-area-inset-right, 0px));
+            padding: 0.5rem;
+            background: none;
+            border: 0;
+            cursor: pointer;
+        }
+
+        .lightbox-close:hover {
+            color: var(--book-fg);
+        }
+
+        .lightbox:focus {
+            outline: none;
+        }
+
+        .lightbox-hint {
+            bottom: calc(3vh + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+        }
+
+        @media (max-height: 500px) {
+            .lightbox-ui {
+                font-size: 0.5625rem;
+            }
+
+            .lightbox-close {
+                top: 1.5vh;
+                right: 2vw;
+            }
+
+            .lightbox-hint {
+                bottom: 1.5vh;
+            }
+        }
+
+        .swiper-slide img {
+            cursor: zoom-in;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @media not all and (hover: hover) and (pointer: fine) {
+            html {
+                scroll-snap-type: y mandatory;
+                overscroll-behavior-y: none;
+            }
+
+            .swiper {
+                height: auto;
+                overflow: visible;
+            }
+
+            .swiper-wrapper {
+                display: block;
+                transform: none !important;
+            }
+
+            .swiper-slide {
+                position: relative;
+                height: var(--slide-h, 100svh);
+                scroll-snap-align: start;
+                padding: 3svh 2vw;
+            }
+
+            .swiper-slide.photo-slide {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="rotate-prompt">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="4" y="2" width="16" height="20" rx="2" />
+            <line x1="12" y1="18" x2="12" y2="18.01" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <p>Rotate your device to landscape</p>
+    </div>
+
+    <div class="progress" id="progress"></div>
+
+    <div class="swiper" id="photobook">
+        <div class="swiper-wrapper" id="slides"></div>
+    </div>
+
+    <div class="page-number" id="pageNumber"></div>
+
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo" aria-hidden="true" tabindex="-1">
+        <div class="lightbox-backdrop"></div>
+        <figure class="lightbox-frame" id="lightboxFrame">
+            <img id="lightboxImg" alt="" draggable="false">
+        </figure>
+        <button class="lightbox-ui lightbox-close" id="lightboxClose" type="button">&#10005; Close</button>
+        <div class="lightbox-ui lightbox-hint">
+            <span class="hint-touch">Tap or swipe to close</span>
+            <span class="hint-desktop">Tap anywhere or press Esc</span>
+        </div>
+    </div>
+
+    <script src="lib/swiper-bundle.min.js"></script>
+    <script>
+        const slides = [{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/toy3366ts.jpg","box":"left:2.8452254171103992%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/x64e89inf.jpg","box":"left:26.79298307892557%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/h4l1qx038.jpg","box":"left:50.74074074074074%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wa41on0zn.jpg","box":"left:74.68849840255591%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/cmdcf59om.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wr4altam2.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/rgfo8vd4f.jpg","box":"left:2.843764956392693%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/22sp2khvi.jpg","box":"left:26.791522618207864%;top:5.365853658536586%;width:22.469197101769097%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/be099ci2b.jpg","box":"left:50.742201201458435%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/airtwio1m.jpg","box":"left:74.6899588632736%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/y1o6nb2ia.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wxm74k380.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/r1o7tkk3o.jpg","box":"left:2.8452254171103992%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/xcxfz3kuz.jpg","box":"left:26.79298307892557%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%;transform:scale(1.03)"},{"src":"images/optimized/n1s2r98cs.jpg","box":"left:50.74074074074074%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/fls0pnvi4.jpg","box":"left:74.68849840255591%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/1ur5obpz3.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/2w88x7k63.jpg","box":"left:25.26234706225634%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/gtd3377eb.jpg","box":"left:76.21913441922514%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/7ufndbn4y.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/m26tdj3so.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/yopqmqmid.jpg","box":"left:14.819104248017984%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/m4763hpna.jpg","box":"left:38.76686190983315%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/ia0kkgx63.jpg","box":"left:62.71461957164832%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/211gi3ft1.jpg","box":"left:2.037037037037037%;top:6.8040920421673174%;width:49.47193992171948%;height:86.39181591566536%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/svzz4vyue.jpg","box":"left:52.99045844023801%;top:6.8040920421673174%;width:21.74234924572604%;height:86.39181591566536%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/24n5c693s.jpg","box":"left:76.21428916744553%;top:6.8040920421673174%;width:21.748673795517444%;height:86.39181591566536%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/xvaf47869.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/nnapn08qd.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/zn2xjs1hw.jpg","box":"left:26.79298307892557%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/8dkqu0v8q.jpg","box":"left:50.74074074074074%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/0iaxru115.jpg","box":"left:2.037037037037037%;top:8.766750430268274%;width:47.220322023349645%;height:82.46649913946345%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/t4cyq2en1.jpg","box":"left:50.73884054186816%;top:8.766750430268274%;width:47.22412242109479%;height:82.46649913946345%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/6k0hurjk9.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wjpdsbemh.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/nuwe60ecn.jpg","box":"left:2.037037037037037%;top:8.776179072068178%;width:47.22138262034575%;height:82.44764185586364%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/f2sji0wpu.jpg","box":"left:50.73990113886426%;top:8.776179072068178%;width:47.2230618240987%;height:82.44764185586364%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/qtvnr2ubx.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/qjcf3kxns.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/167dt1wul.jpg","box":"left:12.466549549279833%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/oma1x66ao.jpg","box":"left:36.41430721109501%;top:5.365853658536586%;width:51.11914323962517%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/gpijnjbaa.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/dz2x4c27a.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/v6b9ovsdc.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/7wiaahawb.jpg","box":"left:52.99382439400584%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/e8hkt9pgm.jpg","box":"left:76.21913441922514%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/me80bomz6.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/8hvfctfly.jpg","box":"left:25.26234706225634%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/ggwv7uj9o.jpg","box":"left:48.48765708747565%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/7n638w3xp.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/a4a16qycw.jpg","box":"left:25.26234706225634%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wgkba59qu.jpg","box":"left:48.48765708747565%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/gr94yfveo.jpg","box":"left:12.466549549279833%;top:5.365853658536586%;width:51.11914323962517%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/ga7l8cmn1.jpg","box":"left:65.06717427038647%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/50r9tuua4.jpg","box":"left:2.037037037037037%;top:8.765746979491148%;width:47.22527166552343%;height:82.4685060410177%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/e4las0eg4.jpg","box":"left:50.74379018404195%;top:8.765746979491148%;width:47.219172778921006%;height:82.4685060410177%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/6jgq0um4l.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/vgxih1yae.jpg","box":"left:25.26234706225634%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/qsuou3z5z.jpg","box":"left:48.48765708747565%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/lklyt3pao.jpg","box":"left:2.8420786165587306%;top:5.365853658536586%;width:22.470831401638076%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/zz7swdysk.jpg","box":"left:26.794391499678287%;top:5.365853658536586%;width:22.468014560132627%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/w0nqvu8w7.jpg","box":"left:50.74388754129239%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/69ldt3gmu.jpg","box":"left:74.69164520310756%;top:5.365853658536586%;width:22.46627618033369%;height:89.26829268292683%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/fstuj2g8t.jpg","box":"left:2.037037037037037%;top:6.803860940917031%;width:21.74246556887637%;height:86.39227811816593%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/56amza9qb.jpg","box":"left:25.26098408739489%;top:6.803860940917031%;width:21.74246556887637%;height:86.39227811816593%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/dxtr1kmth.jpg","box":"left:48.48493113775273%;top:6.803860940917031%;width:49.47803182521023%;height:86.39227811816593%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/4nduq95c9.jpg","box":"left:2.037037037037037%;top:6.801153094768535%;width:49.47530587548732%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/ti72fknod.jpg","box":"left:52.99382439400584%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/uxuyquc6h.jpg","box":"left:76.21913441922514%;top:6.801153094768535%;width:21.743828543737823%;height:86.39769381046293%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/8eremko0h.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/0fuw13j9l.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/lvwd00tg3.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/wcod29el5.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]},{"ratio":2.6341463414634148,"photos":[{"src":"images/optimized/4t9q1h4kb.jpg","box":"left:2.037037037037037%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"},{"src":"images/optimized/0bg1a3nsg.jpg","box":"left:50.74074074074074%;top:8.768409569079715%;width:47.22222222222222%;height:82.46318086184057%","crop":"object-position:50% 50%;transform-origin:50% 50%"}]}];
+        let swiper = null;
+
+        function init() {
+            renderSlides();
+            initSwiper();
+        }
+
+        function retryBrokenImages(slide) {
+            slide.querySelectorAll('img').forEach(img => {
+                if (img.complete && img.naturalWidth === 0) {
+                    const src = img.getAttribute('src');
+                    img.removeAttribute('src');
+                    img.setAttribute('src', src);
+                }
+            });
+        }
+
+        document.addEventListener('error', (e) => {
+            const img = e.target;
+            if (img.tagName !== 'IMG') return;
+            const tries = +(img.dataset.tries || 0);
+            if (tries >= 3) return;
+            img.dataset.tries = tries + 1;
+            setTimeout(() => {
+                const src = img.getAttribute('src');
+                img.removeAttribute('src');
+                img.setAttribute('src', src);
+            }, 300 * (tries + 1));
+        }, true);
+
+        function renderSlides() {
+            const container = document.getElementById('slides');
+            let html = '';
+
+            // Header slide
+            html += `
+                <div class="swiper-slide slide-header">
+                    
+                    <h1>CHINA</h1>
+                    <p class="subtitle">November 2026</p>
+                    
+                    <div class="scroll-hint"><span class="hint-touch">Swipe to explore</span><span class="hint-desktop">Scroll to explore</span></div>
+                </div>
+            `;
+
+            slides.forEach((slide) => {
+                html += `
+                    <div class="swiper-slide photo-slide">
+                        <div class="spread" style="--ratio: ${slide.ratio}">
+                            ${slide.photos.map(p => `
+                                <div class="crop-wrapper" style="${p.box}">
+                                    <img src="${p.src}" alt="" loading="lazy" style="${p.crop}">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Footer slide
+            html += '<div class="swiper-slide slide-footer"><span>End</span></div>';
+
+            container.innerHTML = html;
+        }
+
+        function initSwiper() {
+            const totalSlides = slides.length;
+            const progressBar = document.getElementById('progress');
+            const pageNumber = document.getElementById('pageNumber');
+
+            let progressHideTimer = null;
+
+            function updateUI(index, slideCount) {
+                const progress = (index / (slideCount - 1)) * 100;
+                progressBar.style.width = `${progress}%`;
+
+                progressBar.classList.add('visible');
+                clearTimeout(progressHideTimer);
+                progressHideTimer = setTimeout(() => {
+                    progressBar.classList.remove('visible');
+                }, 1500);
+
+                if (index === 0 || index > totalSlides) {
+                    pageNumber.textContent = '';
+                } else {
+                    pageNumber.textContent = `${index} / ${totalSlides}`;
+                }
+            }
+
+            const isDesktop = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+            if (!isDesktop) {
+                const slideEls = Array.from(document.querySelectorAll('.swiper-slide'));
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            updateUI(slideEls.indexOf(entry.target), slideEls.length);
+                            retryBrokenImages(entry.target);
+                        }
+                    });
+                }, { threshold: 0.55 });
+                slideEls.forEach(slide => observer.observe(slide));
+                updateUI(0, slideEls.length);
+
+                let touching = false;
+                document.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+                document.addEventListener('touchend', () => {
+                    touching = false;
+                    scheduleSettle();
+                }, { passive: true });
+
+                const rootStyle = document.documentElement.style;
+                const currentSlideH = () => slideEls[1] ? slideEls[1].offsetTop - slideEls[0].offsetTop : window.innerHeight;
+                const setLockedHeight = h => rootStyle.setProperty('--slide-h', h + 'px');
+                setLockedHeight(window.innerHeight);
+
+                function settle() {
+                    if (touching) return;
+                    if (lbPhase !== 'closed') return;
+                    const h = currentSlideH();
+                    if (!h) return;
+                    const idx = Math.round(window.scrollY / h);
+                    const vh = window.innerHeight;
+                    if (Math.abs(vh - h) > 1) {
+                        setLockedHeight(vh);
+                        requestAnimationFrame(() => {
+                            window.scrollTo(0, idx * vh);
+                        });
+                        return;
+                    }
+                    const target = idx * h;
+                    if (Math.abs(window.scrollY - target) > 4) {
+                        window.scrollTo({ top: target, behavior: 'smooth' });
+                    }
+                }
+                function scheduleSettle() {
+                    settleTimers.forEach(clearTimeout);
+                    settleTimers = [150, 450, 800].map(d => setTimeout(settle, d));
+                }
+                let settleTimers = [];
+
+                window.addEventListener('scroll', scheduleSettle, { passive: true });
+                window.addEventListener('resize', scheduleSettle);
+                if (window.visualViewport) {
+                    window.visualViewport.addEventListener('resize', scheduleSettle);
+                    window.visualViewport.addEventListener('scroll', scheduleSettle);
+                }
+                return;
+            }
+
+            swiper = new Swiper('#photobook', {
+                direction: 'vertical',
+                mousewheel: true,
+                keyboard: true,
+                speed: 600,
+                on: {
+                    slideChange: function() {
+                        updateUI(this.activeIndex, this.slides.length);
+                        retryBrokenImages(this.slides[this.activeIndex]);
+                    }
+                }
+            });
+        }
+
+        /* -------------------- Lightbox -------------------- */
+
+        const lightbox = document.getElementById('lightbox');
+        const lbFrame = document.getElementById('lightboxFrame');
+        const lbImg = document.getElementById('lightboxImg');
+        const lbBackdrop = lightbox.querySelector('.lightbox-backdrop');
+
+        const LB_EASE = 'cubic-bezier(.22, .8, .28, 1)';
+        const LB_OPEN_MS = 420;
+        const LB_CLOSE_MS = 340;
+        const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let lbPhase = 'closed';
+        let lbSource = null;
+        let lbFinal = null;
+        let lbReturnFocus = null;
+
+        const TAP_TOLERANCE = 12;
+        let pressX = null, pressY = null, lbIgnoreClick = false;
+
+        function notePress(x, y) {
+            pressX = x;
+            pressY = y;
+            lbIgnoreClick = false;
+        }
+
+        function draggedSincePress(e) {
+            const moved = pressX !== null &&
+                Math.hypot(e.clientX - pressX, e.clientY - pressY) > TAP_TOLERANCE;
+            pressX = pressY = null;
+            return moved;
+        }
+
+        document.addEventListener('pointerdown', (e) => notePress(e.clientX, e.clientY), { passive: true });
+        document.addEventListener('touchstart', (e) => {
+            const t = e.touches[0];
+            if (t) notePress(t.clientX, t.clientY);
+        }, { passive: true });
+
+        document.getElementById('slides').addEventListener('click', (e) => {
+            const img = e.target.closest('img');
+            if (!img || lbPhase !== 'closed') return;
+            if (draggedSincePress(e)) return;
+            openLightbox(img);
+        });
+
+        function sourceRect(img) {
+            const r = img.getBoundingClientRect();
+            let left = r.left, top = r.top, right = r.right, bottom = r.bottom;
+            const clip = img.closest('.crop-wrapper');
+            if (clip) {
+                const c = clip.getBoundingClientRect();
+                left = Math.max(left, c.left);
+                top = Math.max(top, c.top);
+                right = Math.min(right, c.right);
+                bottom = Math.min(bottom, c.bottom);
+            }
+            return { left, top, width: right - left, height: bottom - top };
+        }
+
+        const safeProbe = document.createElement('div');
+        safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;'
+            + 'padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);'
+            + 'padding-bottom:env(safe-area-inset-bottom);padding-left:env(safe-area-inset-left);';
+        document.head.appendChild(safeProbe);
+
+        function safeInsets() {
+            const cs = getComputedStyle(safeProbe);
+            return {
+                top: parseFloat(cs.paddingTop) || 0,
+                right: parseFloat(cs.paddingRight) || 0,
+                bottom: parseFloat(cs.paddingBottom) || 0,
+                left: parseFloat(cs.paddingLeft) || 0
+            };
+        }
+
+        function targetRect(ratio) {
+            const safe = safeInsets();
+            const pad = Math.round(Math.min(innerWidth, innerHeight) * 0.05);
+            const availW = innerWidth - pad * 2 - safe.left - safe.right;
+            const availH = innerHeight - pad * 2 - safe.top - safe.bottom;
+            let width = Math.min(availW, availH * ratio);
+            let height = width / ratio;
+            if (height > availH) {
+                height = availH;
+                width = height * ratio;
+            }
+            return {
+                left: safe.left + pad + (availW - width) / 2,
+                top: safe.top + pad + (availH - height) / 2,
+                width,
+                height
+            };
+        }
+
+        function flipTransform(rect) {
+            const sx = rect.width / lbFinal.width;
+            const sy = rect.height / lbFinal.height;
+            const dx = rect.left - lbFinal.left;
+            const dy = rect.top - lbFinal.top;
+            return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+        }
+
+        const REST_TRANSFORM = 'translate(0px, 0px) scale(1, 1)';
+
+        function setTransform(tf, ms) {
+            lbFrame.style.transition = ms ? `transform ${ms}ms ${LB_EASE}` : 'none';
+            lbFrame.style.transform = tf;
+        }
+
+        function afterFrame(ms, done) {
+            let finished = false;
+            const finish = (e) => {
+                if (e && (e.target !== lbFrame || e.propertyName !== 'transform')) return;
+                if (finished) return;
+                finished = true;
+                lbFrame.removeEventListener('transitionend', finish);
+                clearTimeout(timer);
+                done();
+            };
+            lbFrame.addEventListener('transitionend', finish);
+            const timer = setTimeout(finish, ms + 150);
+        }
+
+        function lockBookBehind(on) {
+            document.documentElement.classList.toggle('lightbox-open', on);
+            lightbox.setAttribute('aria-hidden', on ? 'false' : 'true');
+            if (swiper && swiper.keyboard) {
+                if (on) swiper.keyboard.disable(); else swiper.keyboard.enable();
+            }
+        }
+
+        function openLightbox(img) {
+            const cropWrapper = img.closest('.crop-wrapper');
+            let ratio, isCropped = false;
+
+            if (cropWrapper) {
+                const wrapperRect = cropWrapper.getBoundingClientRect();
+                ratio = wrapperRect.width / Math.max(1, wrapperRect.height);
+                isCropped = true;
+            } else {
+                ratio = img.naturalWidth && img.naturalHeight
+                    ? img.naturalWidth / img.naturalHeight
+                    : (img.clientWidth / Math.max(1, img.clientHeight)) || 1;
+            }
+
+            lbSource = img;
+            lbFinal = targetRect(ratio);
+
+            lbImg.src = img.currentSrc || img.src;
+            lbBackdrop.style.opacity = '';
+            lbFrame.style.left = lbFinal.left + 'px';
+            lbFrame.style.top = lbFinal.top + 'px';
+            lbFrame.style.width = lbFinal.width + 'px';
+            lbFrame.style.height = lbFinal.height + 'px';
+
+            if (isCropped) {
+                lbImg.style.objectFit = 'cover';
+                lbImg.style.objectPosition = getComputedStyle(img).objectPosition || 'center';
+                lbImg.style.transform = getComputedStyle(img).transform;
+                lbImg.style.transformOrigin = img.style.transformOrigin;
+            } else {
+                lbImg.style.objectFit = 'contain';
+                lbImg.style.objectPosition = '';
+                lbImg.style.transform = '';
+            }
+
+            lightbox.classList.add('open');
+            lockBookBehind(true);
+
+            const from = sourceRect(img);
+            lbPhase = 'opening';
+            if (REDUCED_MOTION || from.width < 4 || from.height < 4) {
+                setTransform(REST_TRANSFORM, 0);
+            } else {
+                setTransform(flipTransform(from), 0);
+                void lbFrame.offsetWidth;
+                requestAnimationFrame(() => setTransform(REST_TRANSFORM, LB_OPEN_MS));
+            }
+            lbImg.decode().catch(() => {});
+            afterFrame(LB_OPEN_MS, () => { if (lbPhase === 'opening') lbPhase = 'open'; });
+            lbReturnFocus = document.activeElement;
+            lightbox.focus({ preventScroll: true });
+        }
+
+        function closeLightbox() {
+            if (lbPhase === 'closed' || lbPhase === 'closing') return;
+            lbPhase = 'closing';
+
+            let to = lbSource && lbSource.isConnected ? sourceRect(lbSource) : null;
+            if (!to || to.width < 4 || to.height < 4 ||
+                to.right < 0 || to.bottom < 0 ||
+                to.left > innerWidth || to.top > innerHeight) {
+                const w = lbFinal.width * 0.4, h = lbFinal.height * 0.4;
+                to = {
+                    left: lbFinal.left + (lbFinal.width - w) / 2,
+                    top: lbFinal.top + (lbFinal.height - h) / 2,
+                    width: w,
+                    height: h
+                };
+            }
+
+            const ms = REDUCED_MOTION ? 0 : LB_CLOSE_MS;
+            lbBackdrop.style.opacity = '0';
+            setTransform(flipTransform(to), ms);
+
+            afterFrame(ms, () => {
+                lightbox.classList.remove('open');
+                lockBookBehind(false);
+                lbFrame.style.transition = 'none';
+                lbFrame.style.transform = '';
+                lbImg.removeAttribute('src');
+                lbImg.style.objectFit = '';
+                lbImg.style.objectPosition = '';
+                lbImg.style.transform = '';
+                lbImg.style.transition = '';
+                lbImg.style.transformOrigin = '';
+                zoomScale = 1;
+                zoomPanX = 0;
+                zoomPanY = 0;
+                lbPhase = 'closed';
+                if (lbReturnFocus && lbReturnFocus.focus) lbReturnFocus.focus({ preventScroll: true });
+                lbReturnFocus = null;
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            if (lbPhase === 'closed') return;
+            const ratio = lbFinal.width / lbFinal.height;
+            lbFinal = targetRect(ratio);
+            lbFrame.style.left = lbFinal.left + 'px';
+            lbFrame.style.top = lbFinal.top + 'px';
+            lbFrame.style.width = lbFinal.width + 'px';
+            lbFrame.style.height = lbFinal.height + 'px';
+        });
+
+        lightbox.addEventListener('click', (e) => {
+            if (lbIgnoreClick) {
+                lbIgnoreClick = false;
+                return;
+            }
+            if (draggedSincePress(e)) return;
+            closeLightbox();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (lbPhase === 'closed') return;
+            if (e.key === 'Escape' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                closeLightbox();
+            } else if (['ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Home', 'End'].includes(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+        let dragging = false, dragX = 0, dragY = 0, lastX = 0, lastY = 0, lastT = 0, speed = 0;
+        let zoomScale = 1, zoomPanX = 0, zoomPanY = 0;
+        let pinching = false, pinchStartDist = 0, pinchStartScale = 1;
+        let pinchCenterX = 0, pinchCenterY = 0;
+        let lastTapTime = 0;
+
+        function pinchDist(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        function pinchCenter(touches) {
+            return {
+                x: (touches[0].clientX + touches[1].clientX) / 2,
+                y: (touches[0].clientY + touches[1].clientY) / 2
+            };
+        }
+
+        function applyZoom() {
+            lbImg.style.transformOrigin = 'center';
+            lbImg.style.transform = `translate(${zoomPanX}px, ${zoomPanY}px) scale(${zoomScale})`;
+            lightbox.classList.toggle('zoomed', zoomScale > 1);
+        }
+
+        function resetZoom(animate = false) {
+            zoomScale = 1;
+            zoomPanX = 0;
+            zoomPanY = 0;
+            lightbox.classList.remove('zoomed');
+            if (animate) {
+                lbImg.style.transition = `transform 200ms ${LB_EASE}`;
+                lbImg.style.transform = '';
+                setTimeout(() => { lbImg.style.transition = ''; }, 200);
+            } else {
+                lbImg.style.transition = '';
+                lbImg.style.transform = '';
+            }
+        }
+
+        function constrainPan() {
+            if (zoomScale <= 1) {
+                zoomPanX = 0;
+                zoomPanY = 0;
+                return;
+            }
+            const frameW = lbFinal.width;
+            const frameH = lbFinal.height;
+            const maxPanX = (frameW * (zoomScale - 1)) / 2;
+            const maxPanY = (frameH * (zoomScale - 1)) / 2;
+            zoomPanX = Math.max(-maxPanX, Math.min(maxPanX, zoomPanX));
+            zoomPanY = Math.max(-maxPanY, Math.min(maxPanY, zoomPanY));
+        }
+
+        lightbox.addEventListener('touchstart', (e) => {
+            if (lbPhase === 'closed') return;
+
+            if (e.touches.length === 2) {
+                pinching = true;
+                dragging = false;
+                pinchStartDist = pinchDist(e.touches);
+                pinchStartScale = zoomScale;
+                const center = pinchCenter(e.touches);
+                pinchCenterX = center.x;
+                pinchCenterY = center.y;
+                lbImg.style.transition = '';
+            } else if (e.touches.length === 1 && !pinching) {
+                dragging = true;
+                dragX = dragY = 0;
+                speed = 0;
+                const t = e.touches[0];
+                lastX = t.clientX;
+                lastY = t.clientY;
+                lastT = e.timeStamp;
+            }
+        }, { passive: true });
+
+        lightbox.addEventListener('touchmove', (e) => {
+            if (lbPhase === 'closed') return;
+
+            if (pinching && e.touches.length === 2) {
+                e.preventDefault();
+                const dist = pinchDist(e.touches);
+                const newScale = Math.max(1, Math.min(4, pinchStartScale * (dist / pinchStartDist)));
+
+                const center = pinchCenter(e.touches);
+                const dx = center.x - pinchCenterX;
+                const dy = center.y - pinchCenterY;
+                pinchCenterX = center.x;
+                pinchCenterY = center.y;
+
+                if (zoomScale > 1) {
+                    zoomPanX += dx;
+                    zoomPanY += dy;
+                }
+                zoomScale = newScale;
+                constrainPan();
+                applyZoom();
+                lbIgnoreClick = true;
+            } else if (dragging && e.touches.length === 1) {
+                const t = e.touches[0];
+                const dx = t.clientX - lastX;
+                const dy = t.clientY - lastY;
+                const dt = Math.max(1, e.timeStamp - lastT);
+                speed = Math.hypot(dx, dy) / dt;
+                lastX = t.clientX;
+                lastY = t.clientY;
+                lastT = e.timeStamp;
+
+                if (zoomScale > 1) {
+                    e.preventDefault();
+                    zoomPanX += dx;
+                    zoomPanY += dy;
+                    constrainPan();
+                    applyZoom();
+                    lbIgnoreClick = true;
+                } else {
+                    dragX += dx;
+                    dragY += dy;
+                    const far = Math.hypot(dragX, dragY);
+                    if (far > TAP_TOLERANCE) {
+                        e.preventDefault();
+                        lbIgnoreClick = true;
+                        if (lbPhase === 'open' || lbPhase === 'opening') {
+                            lbFrame.style.transition = 'none';
+                            lbFrame.style.transform = `translate(${dragX}px, ${dragY}px) scale(1, 1)`;
+                            lbBackdrop.style.opacity = String(Math.max(0.35, 1 - far / 900));
+                        }
+                    }
+                }
+            }
+        }, { passive: false });
+
+        function endDrag() {
+            if (pinching) {
+                pinching = false;
+                if (zoomScale < 1.1) {
+                    resetZoom(true);
+                }
+                return;
+            }
+            if (!dragging) return;
+            dragging = false;
+            if (lbPhase === 'closed') return;
+
+            if (zoomScale > 1) {
+                return;
+            }
+
+            if (Math.hypot(dragX, dragY) > 70 || speed > 0.6) {
+                resetZoom();
+                closeLightbox();
+            } else if (dragX || dragY) {
+                lbFrame.style.transition = `transform 300ms ${LB_EASE}`;
+                lbFrame.style.transform = REST_TRANSFORM;
+                lbBackdrop.style.opacity = '';
+            }
+        }
+        lightbox.addEventListener('touchend', (e) => {
+            if (e.touches.length === 0 && !pinching && !lbIgnoreClick) {
+                const now = Date.now();
+                if (now - lastTapTime < 300) {
+                    if (zoomScale > 1) {
+                        resetZoom(true);
+                    } else {
+                        zoomScale = 2;
+                        applyZoom();
+                    }
+                    lbIgnoreClick = true;
+                }
+                lastTapTime = now;
+            }
+            endDrag();
+        }, { passive: true });
+        lightbox.addEventListener('touchcancel', endDrag, { passive: true });
+
+        lightbox.addEventListener('wheel', (e) => {
+            if (lbPhase !== 'open') return;
+            e.preventDefault();
+
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            const newScale = Math.max(1, Math.min(4, zoomScale * zoomFactor));
+
+            if (newScale !== zoomScale) {
+                const frameRect = lbFrame.getBoundingClientRect();
+                const cursorX = e.clientX - frameRect.left - frameRect.width / 2;
+                const cursorY = e.clientY - frameRect.top - frameRect.height / 2;
+
+                const scaleDiff = newScale / zoomScale;
+                zoomPanX = cursorX - (cursorX - zoomPanX) * scaleDiff;
+                zoomPanY = cursorY - (cursorY - zoomPanY) * scaleDiff;
+
+                zoomScale = newScale;
+                constrainPan();
+                applyZoom();
+            }
+        }, { passive: false });
+
+        let mouseDragging = false, mouseLastX = 0, mouseLastY = 0;
+
+        lightbox.addEventListener('mousedown', (e) => {
+            if (lbPhase !== 'open' || zoomScale <= 1) return;
+            mouseDragging = true;
+            mouseLastX = e.clientX;
+            mouseLastY = e.clientY;
+            lightbox.classList.add('dragging');
+            e.preventDefault();
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!mouseDragging) return;
+            const dx = e.clientX - mouseLastX;
+            const dy = e.clientY - mouseLastY;
+            mouseLastX = e.clientX;
+            mouseLastY = e.clientY;
+
+            zoomPanX += dx;
+            zoomPanY += dy;
+            constrainPan();
+            applyZoom();
+            lbIgnoreClick = true;
+        });
+
+        document.addEventListener('mouseup', () => {
+            mouseDragging = false;
+            lightbox.classList.remove('dragging');
+        });
+
+        init();
+
+        // Background music
+        (function hw(e,t){const n="photobookr-volume",r='<path d="M11 5 6 9H2v6h4l5 4V5z"/>',o='<path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',i='<path d="m22 9-6 6"/><path d="m16 9 6 6"/>',s=new Audio;s.loop=!0,s.preload="auto",s.src=t;let l=.6;try{const _=parseFloat(localStorage.getItem(n)??"");_>=0&&_<=1&&(l=_)}catch{}s.volume=.5;const a=s.volume!==.5;let c=null,d=null;const u=document.createElement("div");u.className="music",u.innerHTML='<button type="button" class="music-toggle" aria-label="Volume" title="Volume" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></button><div class="music-panel"><div class="music-slider" role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div class="music-fill"></div><div class="music-thumb"></div></div></div>',e.appendChild(u);const f=u.querySelector(".music-toggle"),m=f.querySelector("svg"),g=u.querySelector(".music-slider");function x(){d?d.gain.value=l:s.volume=l;const _=Math.round(l*100);g.style.setProperty("--level",`${l*100}%`),g.setAttribute("aria-valuenow",String(_)),g.setAttribute("aria-valuetext",`${_}%`),m.innerHTML=r+(l>0?o:i)}function E(_){l=Math.min(1,Math.max(0,_)),x();try{localStorage.setItem(n,String(l))}catch{}}const v=["pointerdown","keydown","touchend"];function h(){a&&!c&&typeof AudioContext<"u"&&(c=new AudioContext,d=c.createGain(),c.createMediaElementSource(s).connect(d).connect(c.destination),x()),c&&c.state!=="running"&&c.resume().catch(()=>{}),s.play().then(w,()=>{})}function w(){for(const _ of v)document.removeEventListener(_,h,!0)}for(const _ of v)document.addEventListener(_,h,!0);let b=!1;function S(){document.hidden?(b=!s.paused,s.pause()):b&&h()}document.addEventListener("visibilitychange",S);function C(_){u.classList.toggle("open",_),f.setAttribute("aria-expanded",String(_))}f.addEventListener("click",()=>C(!u.classList.contains("open")));function P(_){u.contains(_.target)||C(!1)}document.addEventListener("pointerdown",P);function T(_){const M=g.getBoundingClientRect();return(M.bottom-_)/M.height}g.addEventListener("pointerdown",_=>{_.preventDefault(),g.focus(),g.setPointerCapture(_.pointerId),E(T(_.clientY))}),g.addEventListener("pointermove",_=>{g.hasPointerCapture(_.pointerId)&&E(T(_.clientY))}),u.addEventListener("wheel",_=>{u.classList.contains("open")&&(_.preventDefault(),_.stopPropagation(),E(l-_.deltaY*.002))},{passive:!1});const k={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05,PageUp:.2,PageDown:-.2};return u.addEventListener("keydown",_=>{if(_.key==="Escape"){if(!u.classList.contains("open"))return;C(!1),f.focus()}else if(_.target===g&&_.key in k)E(l+k[_.key]);else if(_.target===g&&(_.key==="Home"||_.key==="End"))E(_.key==="Home"?0:1);else{if(_.key!==" "&&_.key!=="Enter")return;_.stopPropagation();return}_.preventDefault(),_.stopPropagation()}),x(),h(),()=>{w(),document.removeEventListener("visibilitychange",S),document.removeEventListener("pointerdown",P),s.pause(),s.removeAttribute("src"),s.load(),c?.close().catch(()=>{}),u.remove()}})(document.body, "audio/music.mp3");
+    </script>
+</body>
+</html>
